@@ -224,6 +224,27 @@ private fun AolonGlassApp(
                         }
                     }
                 }
+                photoReport?.let { photo ->
+                    item {
+                        GlassPanel(mode, Modifier.fillMaxWidth()) {
+                            Text("Photo face prepared", color = Color(0xFFB7F0CF), fontWeight = FontWeight.SemiBold)
+                            Text(photo.savedName, color = Color.White, fontSize = 18.sp)
+                            val photoBitmap = remember(photo.previewBytes) { decodePreview(photo.previewBytes) }
+                            if (photoBitmap != null) {
+                                Image(
+                                    photoBitmap,
+                                    contentDescription = "Square photo watch-face preview",
+                                    modifier = Modifier.size(220.dp).align(Alignment.CenterHorizontally)
+                                )
+                            }
+                            Text(
+                                "Prepared as a centered 360 × 360 JPEG and saved on this phone. Watch compatibility and transfer are not verified.",
+                                color = Color.White.copy(alpha = .72f),
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
                 item {
                     GlassPanel(mode, Modifier.fillMaxWidth()) {
                         Text("Saved on this phone", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Medium)
