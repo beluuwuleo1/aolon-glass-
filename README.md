@@ -1,65 +1,72 @@
 # AolonGlass
 
-A research-led companion project for exploring custom watch-face workflows and
-a frosted-glass visual refresh for the Aolon GTR Ultra ecosystem.
+A research-led Android companion prototype for exploring custom watch-face
+workflows and a frosted-glass visual refresh for the Aolon GTR Ultra ecosystem.
 
-> Status: reverse-engineering and local-import foundation. No watch upload
-> protocol has been verified yet.
+> Current status: Android prototype with local ZIP inspection and preview. No
+> watch upload protocol has been verified, so this app does not send anything
+> to the watch.
 
-## Project goals
+## What is implemented
 
-- Inspect watch-face assets from the Aolon companion APK.
-- Build a safe local importer/validator for user-provided watch-face packs.
-- Preview and organize imported faces.
-- Explore a Frosted UI with three visual treatments: Frosted, Clear, and Blur.
-- Investigate device compatibility before implementing any Bluetooth transfer.
+- Native Android app using Kotlin and Jetpack Compose.
+- Three appearance modes: Frosted, Clear, and Blur.
+- Android document picker for user-selected ZIP files.
+- Local archive inspection without extracting files to disk.
+- ZIP path traversal checks, entry-count limits, per-file size limits, and
+  expanded archive size limits.
+- First-image preview plus a list of detected image/configuration files.
+- Unit tests for normal archives, unsafe paths, and empty archives.
+- GitHub Actions workflow that runs tests and builds a debug APK.
 
-## Visual direction
+## Build
 
-The supplied concept image defines three material treatments:
+Requirements: JDK 17 and Gradle 8.9.
 
-- **Frosted** — translucent, softly diffused panels with a subtle border.
-- **Clear** — higher transparency, crisp highlights, and visible background detail.
-- **Blur** — stronger backdrop blur and warmer, softer color diffusion.
+```bash
+gradle testDebugUnitTest assembleDebug
+```
 
-The app UI should use generous rounded corners, restrained highlights, readable
-contrast, and motion that remains subtle. These are phone-app design treatments;
-they do not imply that the watch firmware can render a Liquid Glass dock.
+Debug APK output:
+
+```
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+A successful GitHub Actions run also publishes the APK as the
+`aolonglass-debug-apk` workflow artifact.
 
 ## APK findings
 
-The inspected APK contains three `assets/DialCustom` asset families:
+The inspected Aolon companion APK contains three `assets/DialCustom` asset
+families:
 
 - `dial_1_circle_240x240`
 - `dial_2_square_240x240`
 - `dial_10001_square_320x360`
 
 Its DEX strings include a `com.yc.gloryfitpro.watchface` implementation
-namespace and both Jieli and Realtek SDK namespaces. These observations are
-useful leads, not proof of the GTR Ultra's exact upload protocol.
+namespace and Jieli and Realtek SDK namespaces. These are investigation leads,
+not proof of the GTR Ultra's exact upload protocol or a supported user-import
+archive format.
 
-See [the reverse-engineering notes](docs/reverse-engineering-notes.md).
+See [reverse-engineering notes](docs/reverse-engineering-notes.md) and
+[Frosted UI design tokens](docs/frosted-ui.md).
 
-## Tooling
+## Next engineering work
 
-Run the standard-library APK inventory script:
-
-```bash
-python tools/apk_inventory.py path/to/com.yc.aolon-1.0.9.5.apk
-```
-
-Write the report to a JSON file:
-
-```bash
-python tools/apk_inventory.py path/to/app.apk --output apk-report.json
-```
+1. Confirm the exact watch model/chipset and which SDK path the companion app
+   selects for it.
+2. Trace the watch-face model/presenter flow and identify the accepted pack
+   schema from evidence.
+3. Add parsers for verified formats and show format-specific validation.
+4. Only after protocol verification, design a user-confirmed transfer flow.
 
 ## Safety and scope
 
-This project is for analysis of a user-provided APK and development of
-user-controlled watch-face assets. It will not bypass device pairing,
-authentication, firmware checks, or safety controls. A watch upload feature
-must wait until the exact device protocol is understood and tested safely.
+The prototype only reads files the user explicitly selects. It does not modify
+the original Aolon app, bypass pairing/authentication/firmware checks, or write
+to the watch. The app is not yet a replacement for Aolon's companion app.
 
 ## License
 
