@@ -1,6 +1,7 @@
 package dev.ncarvis.aolonglass
 
 import java.io.InputStream
+import java.io.PushbackInputStream
 import java.util.Locale
 import java.util.zip.ZipInputStream
 
@@ -35,7 +36,18 @@ object FacePackInspector {
         var preview: ByteArray? = null
         var total = 0L
 
-        ZipInputStream(input.buffered()).use { zip ->
+        val checked = PushbackInputStream(input.buffered(), 4)
+        val signature = ByteArray(4)
+        val signatureLength = checked.read(signature)
+        val validZipHeader = signatureLength == 4 &&
+            signature[0] == 0x50.toByte() && signature[1] == 0x4B.toByte() &&
+            (signature[2] == 0x03.toByte() || signature[2] == 0x05.toByte() || signature[2] == 0x07.toByte())
+        if (!validZipHeader) {
+            checked.close()
+            throw IllegalArgumentException("This file is not a supported ZIP archive.")
+        }
+        checked.unread(signature, 0, signatureLength)
+        ZipInputStream(checked).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 if (entries.size >= MAX_ENTRIES) {
