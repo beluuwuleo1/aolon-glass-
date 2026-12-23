@@ -11,7 +11,8 @@ data class FacePackReport(
     val configEntries: List<String>,
     val previewBytes: ByteArray?,
     val warnings: List<String>,
-    val expandedBytes: Long
+    val expandedBytes: Long,
+    val savedCopyName: String? = null
 )
 
 object FacePackInspector {
