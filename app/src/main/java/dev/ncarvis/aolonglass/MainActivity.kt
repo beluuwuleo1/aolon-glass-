@@ -58,7 +58,8 @@ class MainActivity : ComponentActivity() {
     )?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null
     }
-\n    private fun inspectUri(uri: Uri, name: String): FacePackReport {
+
+    private fun inspectUri(uri: Uri, name: String): FacePackReport {
         val stream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Android could not open this file.")
         return FacePackInspector.inspect(stream, name)
