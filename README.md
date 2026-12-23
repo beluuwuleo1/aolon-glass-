@@ -16,6 +16,7 @@ workflows and a frosted-glass visual refresh for the Aolon GTR Ultra ecosystem.
 - ZIP path traversal checks, entry-count limits, per-file size limits, and
   expanded archive size limits.
 - First-image preview plus a list of detected image/configuration files.
+- Validated ZIP archives are copied into app-private storage and listed in the local library.
 - Unit tests for normal archives, unsafe paths, and empty archives.
 - GitHub Actions workflow that runs tests and builds a debug APK.
 
