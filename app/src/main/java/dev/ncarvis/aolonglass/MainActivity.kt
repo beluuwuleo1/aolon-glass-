@@ -2,6 +2,7 @@ package dev.ncarvis.aolonglass
 
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -52,7 +53,7 @@ class MainActivity : ComponentActivity() {
         setContent { AolonGlassApp { uri, name -> inspectUri(uri, name) } }
     }
 
-    private fun inspectUri(uri: Uri, name: String): FacePackReport {
+    private fun displayName(uri: Uri): String? = contentResolver.query(\n        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null\n    )?.use { cursor ->\n        if (cursor.moveToFirst()) cursor.getString(0) else null\n    }\n\n    private fun inspectUri(uri: Uri, name: String): FacePackReport {
         val stream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Android could not open this file.")
         return FacePackInspector.inspect(stream, name)
@@ -81,7 +82,7 @@ private fun AolonGlassApp(onInspect: (Uri, String) -> FacePackReport) {
             report = null
             try {
                 val name = uri.lastPathSegment?.substringAfterLast('/') ?: "watch-face.zip"
-                report = onInspect(uri, name)
+                report = onInspect(uri, displayName(uri) ?: name)
             } catch (e: Exception) {
                 error = e.message ?: "Could not inspect this archive."
             } finally {
