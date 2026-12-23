@@ -69,7 +69,8 @@ class MainActivity : ComponentActivity() {
     private fun inspectUri(uri: Uri, name: String): FacePackReport {
         val reportStream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Android could not open this file.")
-        val actualName = displayName(uri) ?: name\n        val report = FacePackInspector.inspect(reportStream, actualName)
+        val actualName = displayName(uri) ?: name
+        val report = FacePackInspector.inspect(reportStream, actualName)
         val saveStream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Android could not reopen this file to save it.")
         val savedName = LocalPackStore.save(saveStream, actualName, filesDir)
