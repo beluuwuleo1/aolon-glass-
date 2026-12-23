@@ -232,11 +232,16 @@ private fun AolonGlassApp(
                             Text(photo.savedName, color = Color.White, fontSize = 18.sp)
                             val photoBitmap = remember(photo.previewBytes) { decodePreview(photo.previewBytes) }
                             if (photoBitmap != null) {
-                                Image(
-                                    photoBitmap,
-                                    contentDescription = "Square photo watch-face preview",
-                                    modifier = Modifier.size(220.dp).align(Alignment.CenterHorizontally)
-                                )
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Image(
+                                        photoBitmap,
+                                        contentDescription = "Square photo watch-face preview",
+                                        modifier = Modifier.size(220.dp)
+                                    )
+                                }
                             }
                             Text(
                                 "Prepared as a centered 360 × 360 JPEG and saved on this phone. Watch compatibility and transfer are not verified.",
