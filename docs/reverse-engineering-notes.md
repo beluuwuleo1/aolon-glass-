@@ -41,6 +41,34 @@ The app also bundles Jieli and Realtek SDK namespaces. That is evidence of
 multiple vendor/device integration code in the APK; it does not establish which
 transport or command set the GTR Ultra uses.
 
+
+## Cross-checks and unresolved mismatches
+
+Public Aolon product material describes custom/photo watch faces and the GTR
+Ultra manual lists a 360 × 360 display. That conflicts with the three
+`DialCustom` asset-family dimensions above (240 × 240 and 320 × 360). The
+asset families may belong to other supported devices or represent templates;
+they must not be treated as the GTR Ultra's accepted output dimensions without
+device-specific evidence.
+
+A public GloryFitPro community discussion mentions a local `watchface` folder
+and binary watch-face files, while a separate editor issue discusses UTE
+compression variants. Those reports are useful leads only: neither confirms
+that this Aolon GTR Ultra firmware accepts those files or that a particular
+transfer route is compatible. The prototype therefore keeps ZIP inspection
+local and does not generate, modify, or transmit watch firmware files.
+
+References:
+
+- Aolon GTR Ultra manual / product information:
+  https://manuals.plus/asin/B0DG51FKBG
+- Aolon watch-face customization overview:
+  https://my.aolon.net/en/blogs/tips-guides/how-to-customize-watch-face
+- GloryFitPro community discussion (device-specific reports vary):
+  https://4pda.to/forum/index.php?showtopic=1088441
+- UTE compression discussion (format research, not GTR Ultra confirmation):
+  https://github.com/janaboy74/wfeditormk66/issues/10
+
 ## Engineering implications
 
 1. Treat the watch-face asset layout as a candidate import format, not yet as a
