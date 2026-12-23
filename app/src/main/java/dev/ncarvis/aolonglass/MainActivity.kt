@@ -81,7 +81,8 @@ private fun AolonGlassApp(initialSavedPacks: List<String>, onInspect: (Uri, Stri
     var mode by remember { mutableStateOf(GlassMode.FROSTED) }
     var report by remember { mutableStateOf<FacePackReport?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }\n    var savedPacks by remember { mutableStateOf(initialSavedPacks) }
+    var busy by remember { mutableStateOf(false) }
+    var savedPacks by remember { mutableStateOf(initialSavedPacks) }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -92,7 +93,8 @@ private fun AolonGlassApp(initialSavedPacks: List<String>, onInspect: (Uri, Stri
             report = null
             try {
                 val name = uri.lastPathSegment?.substringAfterLast('/') ?: "watch-face.zip"
-                report = onInspect(uri, displayName(uri) ?: name)\n                report?.savedCopyName?.let { savedPacks = (listOf(it) + savedPacks).distinct() }
+                report = onInspect(uri, displayName(uri) ?: name)
+                report?.savedCopyName?.let { savedPacks = (listOf(it) + savedPacks).distinct() }
             } catch (e: Exception) {
                 error = e.message ?: "Could not inspect this archive."
             } finally {
