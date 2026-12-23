@@ -55,4 +55,17 @@ class FacePackInspectorTest {
         assertTrue(report.entries.isEmpty())
         assertTrue(report.warnings.any { it.contains("No files") })
     }
+
+    @Test
+    fun rejectsNonZipInput() {
+        try {
+            FacePackInspector.inspect(
+                ByteArrayInputStream("not a zip".toByteArray()),
+                "notes.txt"
+            )
+            throw AssertionError("Expected non-ZIP input to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("not a supported ZIP"))
+        }
+    }
 }
