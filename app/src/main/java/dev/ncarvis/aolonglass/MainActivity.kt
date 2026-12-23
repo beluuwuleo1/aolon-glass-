@@ -53,7 +53,12 @@ class MainActivity : ComponentActivity() {
         setContent { AolonGlassApp { uri, name -> inspectUri(uri, name) } }
     }
 
-    private fun displayName(uri: Uri): String? = contentResolver.query(\n        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null\n    )?.use { cursor ->\n        if (cursor.moveToFirst()) cursor.getString(0) else null\n    }\n\n    private fun inspectUri(uri: Uri, name: String): FacePackReport {
+    private fun displayName(uri: Uri): String? = contentResolver.query(
+        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+    )?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+\n    private fun inspectUri(uri: Uri, name: String): FacePackReport {
         val stream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Android could not open this file.")
         return FacePackInspector.inspect(stream, name)
