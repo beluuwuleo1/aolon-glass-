@@ -56,28 +56,25 @@ object PhotoFaceStore {
         val top = (decoded.height - side) / 2
         val square = Bitmap.createBitmap(decoded, left, top, side, side)
         val face = Bitmap.createScaledBitmap(square, FACE_SIZE, FACE_SIZE, true)
-        if (square !== decoded) square.recycle()
-        if (face !== square) decoded.recycle()
-
-        val folder = File(appFilesDir, "photo-faces")
-        if (!folder.exists() && !folder.mkdirs()) {
-            face.recycle()
-            throw IllegalStateException("Could not create the photo-face library.")
-        }
-
-        val base = originalName.substringAfterLast('/').substringAfterLast('\\')
-            .substringBeforeLast('.')
-            .replace(Regex("[^A-Za-z0-9._-]"), "_")
-            .take(60)
-            .ifBlank { "photo-face" }
-        var file = File(folder, "$base.jpg")
-        var suffix = 2
-        while (file.exists()) {
-            file = File(folder, "$base-$suffix.jpg")
-            suffix++
-        }
 
         try {
+            val folder = File(appFilesDir, "photo-faces")
+            if (!folder.exists() && !folder.mkdirs()) {
+                throw IllegalStateException("Could not create the photo-face library.")
+            }
+
+            val base = originalName.substringAfterLast('/').substringAfterLast('\\')
+                .substringBeforeLast('.')
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .take(60)
+                .ifBlank { "photo-face" }
+            var file = File(folder, "$base.jpg")
+            var suffix = 2
+            while (file.exists()) {
+                file = File(folder, "$base-$suffix.jpg")
+                suffix++
+            }
+
             file.outputStream().buffered().use { output ->
                 if (!face.compress(Bitmap.CompressFormat.JPEG, 92, output)) {
                     throw IllegalStateException("Could not save the photo-face image.")
@@ -86,8 +83,9 @@ object PhotoFaceStore {
             val preview = file.readBytes()
             return PhotoFaceReport(originalName, file.name, preview)
         } finally {
-            face.recycle()
-            if (decoded !== face) decoded.recycle()
+            if (face !== square) face.recycle()
+            if (square !== decoded) square.recycle()
+            decoded.recycle()
         }
     }
 
