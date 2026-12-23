@@ -51,7 +51,7 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AolonGlassApp(initialSavedPacks = LocalPackStore.list(filesDir).map { it.name }) { uri, name -> inspectUri(uri, name) } }
+        setContent { AolonGlassApp(initialSavedPacks = LocalPackStore.list(filesDir).map { it.name }, initialSavedPhotos = PhotoFaceStore.list(filesDir).map { it.name }, onInspect = { uri, name -> inspectUri(uri, name) }, onPhotoImport = { uri, name -> importPhoto(uri, name) }) }
     }
 
     private fun displayName(uri: Uri): String? = contentResolver.query(
@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
         if (cursor.moveToFirst()) cursor.getString(0) else null
     }
 
-    private fun inspectUri(uri: Uri, name: String): FacePackReport {
+    private fun importPhoto(uri: Uri, name: String): PhotoFaceReport {\n        val stream = contentResolver.openInputStream(uri)\n            ?: throw IllegalArgumentException("Android could not open this image.")\n        return PhotoFaceStore.import(stream, name, filesDir)\n    }\n\n    private fun inspectUri(uri: Uri, name: String): FacePackReport {
         val reportStream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Android could not open this file.")
         val report = FacePackInspector.inspect(reportStream, name)
@@ -78,12 +78,12 @@ private enum class GlassMode(val title: String, val subtitle: String) {
 }
 
 @Composable
-private fun AolonGlassApp(initialSavedPacks: List<String>, onInspect: (Uri, String) -> FacePackReport) {
+private fun AolonGlassApp(\n    initialSavedPacks: List<String>,\n    initialSavedPhotos: List<String>,\n    onInspect: (Uri, String) -> FacePackReport,\n    onPhotoImport: (Uri, String) -> PhotoFaceReport\n) {
     var mode by remember { mutableStateOf(GlassMode.FROSTED) }
     var report by remember { mutableStateOf<FacePackReport?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var savedPacks by remember { mutableStateOf(initialSavedPacks) }
+    var savedPacks by remember { mutableStateOf(initialSavedPacks) }\n    var photoReport by remember { mutableStateOf<PhotoFaceReport?>(null) }\n    var savedPhotos by remember { mutableStateOf(initialSavedPhotos) }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -100,6 +100,21 @@ private fun AolonGlassApp(initialSavedPacks: List<String>, onInspect: (Uri, Stri
                 error = e.message ?: "Could not inspect this archive."
             } finally {
                 busy = false
+            }
+        }
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            error = null
+            try {
+                val name = displayNameFromUri(uri) ?: "photo-face"
+                photoReport = onPhotoImport(uri, name)
+                photoReport?.let { savedPhotos = (listOf(it.savedName) + savedPhotos).distinct() }
+            } catch (e: Exception) {
+                error = e.message ?: "Could not import this image."
             }
         }
     }
@@ -161,7 +176,7 @@ studio.", color = Color.White, fontSize = 36.sp, lineHeight = 40.sp, fontWeight 
                         Button(onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, enabled = !busy) {
                             Text(if (busy) "Inspecting…" else "Import watch-face ZIP")
                         }
-                        Text("Local inspection only · no Bluetooth transfer yet", color = Color.White.copy(alpha = .58f), fontSize = 11.sp)
+                        OutlinedButton(onClick = { photoPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp")) }) {\n                            Text("Import photo face", color = Color.White)\n                        }\n                        Text("ZIP inspection and photo preparation are local only · no Bluetooth transfer yet", color = Color.White.copy(alpha = .58f), fontSize = 11.sp)
                     }
                 }
                 error?.let { message ->
@@ -198,7 +213,7 @@ studio.", color = Color.White, fontSize = 36.sp, lineHeight = 40.sp, fontWeight 
                     GlassPanel(mode, Modifier.fillMaxWidth()) {
                         Text("Saved on this phone", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Medium)
                         Text("${savedPacks.size} imported archive(s) in app-private storage", color = Color.White.copy(alpha = .68f), fontSize = 12.sp)
-                        if (savedPacks.isEmpty()) {
+                        Text("Photo faces: ${savedPhotos.size}", color = Color.White.copy(alpha = .7f), fontSize = 12.sp)\n                        savedPhotos.take(5).forEach { photoName -> Text("▧  $photoName", color = Color.White, fontSize = 13.sp) }\n                        if (savedPacks.isEmpty()) {
                             Text("Your imported packs will appear here.", color = Color.White.copy(alpha = .7f), fontSize = 13.sp)
                         } else {
                             savedPacks.take(8).forEach { packName ->
@@ -245,7 +260,7 @@ private fun GlassPanel(mode: GlassMode, modifier: Modifier = Modifier, content: 
     }
 }
 
-private fun decodePreview(bytes: ByteArray): ImageBitmap? {
+private fun displayNameFromUri(uri: Uri): String? = null\n\nprivate fun decodePreview(bytes: ByteArray): ImageBitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
