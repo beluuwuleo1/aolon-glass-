@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
@@ -178,7 +179,7 @@ studio.", color = Color.White, fontSize = 36.sp, lineHeight = 40.sp, fontWeight 
                             Text(pack.fileName, color = Color.White, fontSize = 20.sp)
                             Text("${pack.entries.size} files · ${pack.expandedBytes / 1024} KB expanded", color = Color.White.copy(alpha = .7f))
                             val bitmap = remember(pack.previewBytes) {
-                                pack.previewBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+                                pack.previewBytes?.let(::decodePreview)
                             }
                             if (bitmap != null) {
                                 Spacer(Modifier.height(8.dp))
@@ -242,4 +243,20 @@ private fun GlassPanel(mode: GlassMode, modifier: Modifier = Modifier, content: 
             content = { content() }
         )
     }
+}
+
+private fun decodePreview(bytes: ByteArray): ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+    var sample = 1
+    while (bounds.outWidth / sample > 1200 || bounds.outHeight / sample > 1200) {
+        sample *= 2
+    }
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = sample
+        inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+    }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
 }
