@@ -38,7 +38,12 @@ object FacePackInspector {
 
         val checked = PushbackInputStream(input.buffered(), 4)
         val signature = ByteArray(4)
-        val signatureLength = checked.read(signature)
+        var signatureLength = 0
+        while (signatureLength < signature.size) {
+            val count = checked.read(signature, signatureLength, signature.size - signatureLength)
+            if (count < 0) break
+            signatureLength += count
+        }
         val validZipHeader = signatureLength == 4 &&
             signature[0] == 0x50.toByte() && signature[1] == 0x4B.toByte() &&
             (signature[2] == 0x03.toByte() || signature[2] == 0x05.toByte() || signature[2] == 0x07.toByte())
