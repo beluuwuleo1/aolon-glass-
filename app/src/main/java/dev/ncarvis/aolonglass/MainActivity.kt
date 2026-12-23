@@ -60,9 +60,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun inspectUri(uri: Uri, name: String): FacePackReport {
-        val stream = contentResolver.openInputStream(uri)
+        val reportStream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Android could not open this file.")
-        return FacePackInspector.inspect(stream, name)
+        val report = FacePackInspector.inspect(reportStream, name)
+        val saveStream = contentResolver.openInputStream(uri)
+            ?: throw IllegalArgumentException("Android could not reopen this file to save it.")
+        val savedName = LocalPackStore.save(saveStream, name, filesDir)
+        return report.copy(savedCopyName = savedName)
     }
 }
 
@@ -179,7 +183,7 @@ studio.", color = Color.White, fontSize = 36.sp, lineHeight = 40.sp, fontWeight 
                                 Image(bitmap, contentDescription = "First image found in the imported archive", modifier = Modifier.fillMaxWidth().height(190.dp))
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text("Images: ${pack.imageEntries.size} · Config files: ${pack.configEntries.size}", color = Color.White)
+                            Text("Images: ${pack.imageEntries.size} · Config files: ${pack.configEntries.size}", color = Color.White)\n                            pack.savedCopyName?.let { Text("Saved in this app: $it", color = Color(0xFFB7F0CF), fontSize = 12.sp) }
                             pack.warnings.forEach { warning ->
                                 Text("• $warning", color = Color(0xFFFFD9A8), fontSize = 12.sp)
                             }
