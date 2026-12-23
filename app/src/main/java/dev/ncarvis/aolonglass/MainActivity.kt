@@ -69,10 +69,10 @@ class MainActivity : ComponentActivity() {
     private fun inspectUri(uri: Uri, name: String): FacePackReport {
         val reportStream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Android could not open this file.")
-        val report = FacePackInspector.inspect(reportStream, name)
+        val actualName = displayName(uri) ?: name\n        val report = FacePackInspector.inspect(reportStream, actualName)
         val saveStream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Android could not reopen this file to save it.")
-        val savedName = LocalPackStore.save(saveStream, name, filesDir)
+        val savedName = LocalPackStore.save(saveStream, actualName, filesDir)
         return report.copy(savedCopyName = savedName)
     }
 }
@@ -107,7 +107,7 @@ private fun AolonGlassApp(
             report = null
             try {
                 val name = uri.lastPathSegment?.substringAfterLast('/') ?: "watch-face.zip"
-                report = onInspect(uri, displayName(uri) ?: name)
+                report = onInspect(uri, name)
                 report?.savedCopyName?.let { savedPacks = (listOf(it) + savedPacks).distinct() }
             } catch (e: Exception) {
                 error = e.message ?: "Could not inspect this archive."
