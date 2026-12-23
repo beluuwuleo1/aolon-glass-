@@ -50,7 +50,7 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AolonGlassApp { uri, name -> inspectUri(uri, name) } }
+        setContent { AolonGlassApp(initialSavedPacks = LocalPackStore.list(filesDir).map { it.name }) { uri, name -> inspectUri(uri, name) } }
     }
 
     private fun displayName(uri: Uri): String? = contentResolver.query(
@@ -77,11 +77,11 @@ private enum class GlassMode(val title: String, val subtitle: String) {
 }
 
 @Composable
-private fun AolonGlassApp(onInspect: (Uri, String) -> FacePackReport) {
+private fun AolonGlassApp(initialSavedPacks: List<String>, onInspect: (Uri, String) -> FacePackReport) {
     var mode by remember { mutableStateOf(GlassMode.FROSTED) }
     var report by remember { mutableStateOf<FacePackReport?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }\n    var savedPacks by remember { mutableStateOf(initialSavedPacks) }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -92,7 +92,7 @@ private fun AolonGlassApp(onInspect: (Uri, String) -> FacePackReport) {
             report = null
             try {
                 val name = uri.lastPathSegment?.substringAfterLast('/') ?: "watch-face.zip"
-                report = onInspect(uri, displayName(uri) ?: name)
+                report = onInspect(uri, displayName(uri) ?: name)\n                report?.savedCopyName?.let { savedPacks = (listOf(it) + savedPacks).distinct() }
             } catch (e: Exception) {
                 error = e.message ?: "Could not inspect this archive."
             } finally {
@@ -187,6 +187,19 @@ studio.", color = Color.White, fontSize = 36.sp, lineHeight = 40.sp, fontWeight 
                             pack.savedCopyName?.let { Text("Saved in this app: $it", color = Color(0xFFB7F0CF), fontSize = 12.sp) }
                             pack.warnings.forEach { warning ->
                                 Text("• $warning", color = Color(0xFFFFD9A8), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+                item {
+                    GlassPanel(mode, Modifier.fillMaxWidth()) {
+                        Text("Saved on this phone", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+                        Text("${savedPacks.size} imported archive(s) in app-private storage", color = Color.White.copy(alpha = .68f), fontSize = 12.sp)
+                        if (savedPacks.isEmpty()) {
+                            Text("Your imported packs will appear here.", color = Color.White.copy(alpha = .7f), fontSize = 13.sp)
+                        } else {
+                            savedPacks.take(8).forEach { packName ->
+                                Text("▱  $packName", color = Color.White, fontSize = 13.sp)
                             }
                         }
                     }
