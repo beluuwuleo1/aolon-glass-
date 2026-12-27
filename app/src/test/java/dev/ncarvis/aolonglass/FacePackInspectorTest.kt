@@ -21,6 +21,18 @@ class FacePackInspectorTest {
         return output.toByteArray()
     }
 
+    private fun assertRejected(bytes: ByteArray, expectedMessage: String) {
+        try {
+            FacePackInspector.inspect(ByteArrayInputStream(bytes), "invalid.zip")
+            throw AssertionError("Expected archive to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(
+                "Expected message containing '$expectedMessage', got '${expected.message}'",
+                expected.message!!.contains(expectedMessage)
+            )
+        }
+    }
+
     @Test
     fun inspectsImagesAndConfiguration() {
         val bytes = archive(
@@ -37,13 +49,30 @@ class FacePackInspectorTest {
 
     @Test
     fun rejectsZipSlipPaths() {
-        val bytes = archive("../outside.txt" to "nope")
-        try {
-            FacePackInspector.inspect(ByteArrayInputStream(bytes), "unsafe.zip")
-            throw AssertionError("Expected unsafe path to be rejected")
-        } catch (expected: IllegalArgumentException) {
-            assertTrue(expected.message!!.contains("Unsafe archive path"))
-        }
+        assertRejected(archive("../outside.txt" to "nope"), "Unsafe archive path")
+    }
+
+    @Test
+    fun rejectsBackslashTraversalPaths() {
+        assertRejected(archive("folder\\..\\outside.txt" to "nope"), "Unsafe archive path")
+    }
+
+    @Test
+    fun rejectsAbsoluteAndWindowsDrivePaths() {
+        assertRejected(archive("/outside.txt" to "nope"), "Unsafe archive path")
+        assertRejected(archive("C:/outside.txt" to "nope"), "Unsafe archive path")
+    }
+
+    @Test
+    fun rejectsEntriesLargerThanEightMegabytes() {
+        val oversized = "x".repeat(8 * 1024 * 1024 + 1)
+        assertRejected(archive("large.bin" to oversized), "exceeds 8 MB")
+    }
+
+    @Test
+    fun rejectsArchivesWithMoreThanFiveHundredEntries() {
+        val entries = (1..501).map { "file-$it.txt" to "x" }.toTypedArray()
+        assertRejected(archive(*entries), "more than 500 entries")
     }
 
     @Test
@@ -58,14 +87,6 @@ class FacePackInspectorTest {
 
     @Test
     fun rejectsNonZipInput() {
-        try {
-            FacePackInspector.inspect(
-                ByteArrayInputStream("not a zip".toByteArray()),
-                "notes.txt"
-            )
-            throw AssertionError("Expected non-ZIP input to be rejected")
-        } catch (expected: IllegalArgumentException) {
-            assertTrue(expected.message!!.contains("not a supported ZIP"))
-        }
+        assertRejected("not a zip".toByteArray(), "not a supported ZIP")
     }
 }
